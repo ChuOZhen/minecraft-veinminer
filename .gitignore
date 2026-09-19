@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+out/
+classes/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.eclipse/
+.settings/
+bin/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 运行游戏时生成的目录（若使用 runClient）
+run/
+libs/
+
+# 工具/环境产物（不发布）
+.reasonix/
+PROMPT.md
+version.json
