@@ -1,41 +1,27 @@
 {
-  "schemaVersion": 1,
-  "id": "veinminer",
-  "version": "${version}",
-  "name": "VeinMiner",
-  "description": "按住热键挖掘矿物即可连锁采集整条矿脉。26 方向连通、分批破坏、掉落与经验完整走原版流程；服务端权威，客户端仅同步按键状态。",
-  "authors": [
-    "VeinMiner Contributors"
-  ],
-  "license": "MIT",
-  "environment": "*",
-  "entrypoints": {
-    "main": [
-      "dev.veinminer.VeinMiner"
-    ],
-    "client": [
-      "dev.veinminer.client.VeinMinerClient"
-    ],
-    "modmenu": [
-      "dev.veinminer.client.ModMenuIntegration"
-    ]
-  },
-  "mixins": [
-    "veinminer.mixins.json"
-  ],
-  "depends": {
-    "fabricloader": ">=0.19.5",
-    "minecraft": "${minecraft_version}",
-    "java": ">=25",
-    "fabric-api-base": "*",
-    "fabric-events-interaction-v0": "*",
-    "fabric-lifecycle-events-v1": "*",
-    "fabric-networking-api-v1": "*",
-    "fabric-key-mapping-api-v1": "*",
-    "fabric-command-api-v2": "*",
-    "fabric-screen-api-v1": "*"
-  },
-  "suggests": {
-    "modmenu": "*"
-  }
+	"schemaVersion": 1,
+	"id": "miner",
+	"version": "${version}",
+	"name": "Miner",
+	"description": "Hold the chain-mining key to mine matching connected vanilla blocks with vanilla tools.",
+	"authors": [
+		"XSDC"
+	],
+	"license": "MIT",
+	"icon": "assets/miner/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.xsdc.miner.Miner"
+		],
+		"client": [
+			"com.xsdc.miner.client.MinerClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
 }

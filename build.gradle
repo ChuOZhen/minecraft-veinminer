@@ -1,113 +1,82 @@
 plugins {
-    id 'fabric-loom' version '1.18.2'
-    id 'maven-publish'
-}
-
-version = project.mod_version
-group = project.maven_group
-
-base {
-    archivesName = project.archives_base_name
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
 }
 
 repositories {
-    // ModMenu 官方仓库：仅用于 compileOnly 依赖（配置界面入口）
-    maven {
-        name = 'TerraformersMC'
-        url = 'https://maven.terraformersmc.com/releases/'
-        content {
-            includeGroup 'com.terraformersmc'
-        }
-    }
+	// Add repositories to retrieve artifacts from in here.
+	// You should only use this when depending on other mods because
+	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
+	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
+	// for more information about repositories.
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"miner" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
 }
 
 dependencies {
-    // Minecraft 本体：Mojang 官方版本清单
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-    // 映射：本环境的 Minecraft 26.3 客户端 jar 本身就是「Mojang 官方命名」的
-    // （jar 内可直接看到 net/minecraft/world/level/block/Block.class，没有混淆名），
-    // 因此这里使用恒等映射——Loom 的 remap 流程照常执行，但不会改动任何名字。
-    // 注意必须是 jar 形式（内含 mappings/mappings.tiny）：Loom 用 TinyJarInfo 读取 mappings jar，
-    // 直接给裸 .tiny 文件会以 "Provider \"jar\" not found" 失败（实测）。
-    // 这也是为什么此处不需要 Yarn：官方 Yarn 映射尚未发布（详见 README 第五节）。
-    mappings files('gradle/identity-mappings.jar')
-
-    // Fabric Loader
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-    // Fabric API：本环境改用本地文件依赖，避免 Loom 的 mod remap 改写 classTweaker 的命名空间。
-    // 原因：聚合 jar 内的 *.classtweaker 声明的是 official 命名空间，而 Loom 在 dev 环境会改写成
-    // named，与本环境 Loader 的运行时命名空间（official）不一致，启动时会以
-    //   "Namespace (named) does not match current runtime namespace (official)"
-    // 直接崩溃。走普通 implementation（非 mod 配置）可保持文件原样；Loader 依然会从 classpath
-    // 扫描到这些模组。发布到真实环境时改回 modImplementation 即可。
-    // 注意用 fileTree 指向「解压后的模块 jar」：聚合 jar 的真正类在 META-INF/jars/*.jar（嵌套 jar），
-    // javac 不会读取嵌套 jar，直接用聚合 jar 会编译失败。
-    implementation fileTree(dir: 'libs/fabric-api-modules', include: '*.jar')
-
-    // ModMenu：仅编译期依赖（不引入到运行时，模组不装 ModMenu 也能正常工作）
-    modCompileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") {
-        exclude group: 'net.fabricmc.fabric-api'
-    }
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
-    inputs.property 'version', project.version
-    inputs.property 'loader_version', project.loader_version
-    inputs.property 'minecraft_version', project.minecraft_version
+	def version = project.version
+	inputs.property "version", version
 
-    filesMatching('fabric.mod.json') {
-        expand(
-                'version': project.version,
-                'loader_version': project.loader_version,
-                'minecraft_version': project.minecraft_version
-        )
-    }
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.encoding = 'UTF-8'
-    // Minecraft 26.3 要求的 Java 版本为 25
-    it.options.release = 25
+	it.options.encoding = 'UTF-8'
+	it.options.release = 25
 }
 
 java {
-    // 26.3 的运行时为 Java 25
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
 
-    withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {
-    from('LICENSE') {
-        rename { "${it}_${project.archives_base_name}" }
-    }
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
 }
 
+// configure the maven publication
 publishing {
-    publications {
-        create('mavenJava', MavenPublication) {
-            artifact(remapJar) {
-                builtBy remapJar
-            }
-            artifact(sourcesJar) {
-                builtBy sourcesJar
-            }
-        }
-    }
-    repositories {
-        // 发布目标按需配置
-    }
-}
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
 
-// ---------------------------------------------------------------------------
-// 本环境使用恒等映射（gradle/identity-mappings.jar，映射树中没有 intermediary 条目）。
-// Loom 的 remapSourcesJar 会因此报：
-//   "Could not find namespace \"intermediary\" in provided tiny tree"
-// 所以关闭该任务。主 jar（remapJar）不受影响：恒等映射下它与 jar 任务的输出等价。
-// ---------------------------------------------------------------------------
-tasks.matching { it.name == 'remapSourcesJar' }.configureEach {
-    enabled = false
+	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+	repositories {
+		// Add repositories to publish to here.
+		// Notice: This block does NOT have the same function as the block in the top level.
+		// The repositories here will be used for publishing your artifact, not for
+		// retrieving dependencies.
+	}
 }

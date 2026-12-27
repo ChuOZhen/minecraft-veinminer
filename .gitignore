@@ -1,28 +1,40 @@
-# Gradle
+# gradle
+
 .gradle/
 build/
 out/
 classes/
 
-# IDE
+# eclipse
+
+*.launch
+
+# idea
+
 .idea/
 *.iml
 *.ipr
 *.iws
-.vscode/
-.eclipse/
+
+# vscode
+
 .settings/
+.vscode/
 bin/
+.classpath
+.project
 
-# OS
-.DS_Store
-Thumbs.db
+# macos
 
-# 运行游戏时生成的目录（若使用 runClient）
+*.DS_Store
+
+# fabric
+
 run/
-libs/
 
-# 工具/环境产物（不发布）
-.reasonix/
-PROMPT.md
-version.json
+# java
+
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr
